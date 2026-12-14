@@ -33,9 +33,27 @@ namespace PosJaga
         }
 
         [Serializable] class Journal { public List<Bond> entries = new List<Bond>(); }
-        const string Key = "PosJaga.S1.Social.v1";
+        string Key = "PosJaga.S1.Social.v1";
+        bool temporary;
+        public void BeforeChapter(int chapter)
+        {
+            if (!temporary) return;
+            foreach (var item in journal.entries)
+            {
+                item.chapters &= (1 << chapter) - 1;
+                item.lastTopic = "";
+            }
+            journal.entries.RemoveAll(item => item.chapters == 0);
+        }
+
+        public void SelectSlot(int index, bool replay)
+        {
+            Key = "PosJaga.S1.Social.v1" + (index == 0 ? "" : "." + index);
+            temporary = replay;
+        }
         public CityActivity city;
         public AudioSource voice;
+        [NonSerialized] public float gain = 1;
         public Exchange[] exchanges;
         public Scene[] scenes;
         [Range(0, 1)] public float backgroundVolume = .32f;
@@ -57,7 +75,7 @@ namespace PosJaga
         public void Load(bool newGame)
         {
             journal = new Journal();
-            if (newGame) { nextAmbient = 0; PlayerPrefs.DeleteKey(Key); return; }
+            if (newGame) { nextAmbient = 0; if (!temporary) PlayerPrefs.DeleteKey(Key); return; }
             string saved = PlayerPrefs.GetString(Key);
             if (saved.Length == 0) return;
             try { journal = JsonUtility.FromJson<Journal>(saved) ?? new Journal(); }
@@ -65,7 +83,7 @@ namespace PosJaga
             if (journal.entries == null) journal = new Journal();
         }
 
-        public void Save() => PlayerPrefs.SetString(Key, JsonUtility.ToJson(journal));
+        public void Save() { if (!temporary) PlayerPrefs.SetString(Key, JsonUtility.ToJson(journal)); }
 
         Bond Find(string a, string b, bool add)
         {
@@ -158,7 +176,7 @@ namespace PosJaga
             words = first ? dialogue.first : dialogue.second;
             voice.Stop();
             background = null;
-            voice.volume = .85f;
+            voice.volume = .85f * gain;
             voice.pitch = defaultPitch * (cue.firstId == "sari" ? (first ? 1.08f : .93f) : 1f);
             voice.clip = first ? dialogue.call : dialogue.reply;
             voice.Play();
@@ -188,7 +206,7 @@ namespace PosJaga
             var clip = Array.Find(exchanges, e => e.id == topic);
             if (clip == null || !clip.call || !clip.reply || clip.call.length + clip.reply.length + .24f > remaining) return;
             background = clip;
-            voice.volume = backgroundVolume;
+            voice.volume = backgroundVolume * gain;
             voice.clip = clip.call;
             voice.Play();
             replyAt = clip.call.length + .14f;

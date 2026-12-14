@@ -51,3 +51,13 @@ Buka Season1 → 10 Dialog utama - Season 1 → Main Cast → Lines. Tiap entri 
 - Assets/Film/Dialog memuat 92 WAV. Angka sesudah B menandai bab, lalu urutan klip dan nama peran. Pertahankan file .meta saat mengganti WAV. Pos mengucapkan delapan pengumuman pilihan, sesudah pemain memutuskan. Deskripsi tindakan dan narasi tetap berupa teks.
 - Suara prototipe dibuat dari model Piper id_ID-news_tts-medium yang sama dengan bagian Suara dan hubungan sosial di atas. Praat digunakan untuk membedakan formant, nada, rentang intonasi dan tempo sepuluh peran. Data latih yang tercantum pada kartu model menggunakan CC BY-NC-SA 4.0. Untuk rilis komersial gunakan rekaman atau model dengan hak komersial yang jelas.
 
+
+## Menu utama dan sistem permainan
+
+Buka Assets/Scenes/Season1.unity dan tekan Play. Di Meja operator - UI → 00 Menu utama dan sistem terdapat komponen Season Menu, panel Beranda, Layar informasi dan jeda serta Kamera Album. Kamera menu ada di Kota Sela - Distrik Pasar. Aset menu, ikon, klik, font dan lisensi tersimpan di Assets/Menu. Untuk menyunting HUD saat di luar Play Mode, sembunyikan Beranda dan ubah sementara Alpha pada Canvas Group milik Tampilan ke 1. Kembalikan sebelum menyimpan.
+
+- Berkas cerita menyediakan tiga slot. Slot pertama memakai kunci PlayerPrefs lama PosJaga.S1.v1 dan PosJaga.S1.Social.v1. Dua slot berikutnya memakai akhiran .1 dan .2. Mulai cerita baru pada slot terisi meminta konfirmasi. Lanjutkan memulai kembali laporan atau hasil keputusan terakhir dari awal bagian itu.
+- Pilih bab membuka bab yang sudah dicapai slot aktif. Putar ulang memakai pilihan sebelum bab tersebut, memisahkan memori sementara dan kembali ke beranda saat bab berakhir. Album menampilkan keputusan yang sudah dibuat, ringkasan, dan rekonstruksi adegan dari kamera hasil pilihan A atau B.
+- Esc atau Jeda membuka menu dalam permainan. Riwayat dialog dimulai ulang tiap sesi. Lewati ke pilihan berikutnya berhenti sebelum pemain menentukan aksi. Dari layar akhir pilih Menu utama.
+- Pengaturan berlaku lintas slot. Sesuaikan volume musik, suara dan efek, laju teks, ukuran dialog, gerak kamera serta konfirmasi pilihan. Pilihan awal meminta konfirmasi di Bab 4. Laju cepat tidak memotong suara. Ukuran dialog dapat mengecil agar teks panjang tetap muat. Tombol Keluar menghentikan Play Mode di Editor dan keluar dari permainan pada build desktop.
+

@@ -27,14 +27,43 @@ namespace PosJaga
         public CityActivity activity;
         public SocialVoices voices;
         public MainCast mainCast;
+        public SeasonMenu menu;
+        [NonSerialized] public float motion = 1;
         FilmActor talking;
         Action advance;
         Button focus;
 
         void Awake()
         {
-            pause.onClick.AddListener(TogglePause);
+            pause.onClick.AddListener(() => { if (menu) menu.Pause(); else TogglePause(); });
             skip.onClick.AddListener(() => { if (!paused && !waiting) remaining = 0; });
+        }
+
+        public bool AtChoice => waiting && deciding;
+        public bool Finished => waiting && ending;
+
+        public void Suspend(bool value)
+        {
+            if (paused != value) TogglePause();
+        }
+
+        public void StopFilm()
+        {
+            if (voices) voices.Stop();
+            if (mainCast) mainCast.Stop();
+            if (talking) talking.speaking = false;
+            if (city) city.ShowActors(false);
+            if (activity) activity.Freeze();
+            current = null;
+            city = null;
+            waiting = deciding = ending = false;
+            Suspend(false);
+        }
+
+        public void SkipToChoice()
+        {
+            if (voices) voices.Stop();
+            if (deciding) WaitForChoice();
         }
 
         void TogglePause()
@@ -87,8 +116,8 @@ namespace PosJaga
             city = opener ? opener.GetComponent<CityShot>() : null;
             if (city) city.ShowActors(true);
             Cut(opener, beat.source, beat.title, shots.openingSeconds);
-            music.volume = .105f;
-            ambience.volume = .14f;
+            music.volume = .105f * (menu ? menu.Music : 1);
+            ambience.volume = .14f * (menu ? menu.Effects : 1);
         }
 
         void Cut(Transform angle, string name, string words, float seconds)
@@ -98,6 +127,7 @@ namespace PosJaga
             talking = null;
             current = angle ? angle : marketWide;
             remaining = duration = seconds;
+            if (menu && words.Length > 0 && seconds > 0) menu.Record(name, words);
             speaker.text = name;
             line.text = words;
         }
@@ -151,20 +181,24 @@ namespace PosJaga
         {
             waiting = true;
             Cut(shoulder, "", "", 0);
-            music.volume = .045f;
+            music.volume = .045f * (menu ? menu.Music : 1);
             subtitles.SetActive(false);
-            pause.gameObject.SetActive(false);
+            pause.gameObject.SetActive(menu != null);
             options.SetActive(true);
             EventSystem.current.SetSelectedGameObject(focus.gameObject);
         }
 
         void LateUpdate()
         {
-            if (!current) return;
+            if (!current || paused) return;
             if (!waiting && !paused)
             {
-                remaining -= Time.deltaTime * readingSpeed;
-                if (remaining <= 0) NextLine();
+                remaining -= Time.deltaTime * ((mainCast && mainCast.Current != null || voices && voices.Speaking) ? Mathf.Min(1, readingSpeed) : readingSpeed);
+                if (remaining <= 0)
+                {
+                    NextLine();
+                    if (!current) return;
+                }
             }
             if (mainCast) mainCast.Sample();
             if (activity) activity.ambientWindow = (!mainCast || mainCast.Current == null) && city && current == city.transform && city.streetView ? remaining : 0;
@@ -177,7 +211,7 @@ namespace PosJaga
             if (city && current == city.transform)
                 move += current.right * (city.lateralTravel * Mathf.SmoothStep(0, 1, progress));
             if (waiting) move += current.right * (.013f * Mathf.Sin(Time.time));
-            lens.transform.SetPositionAndRotation(current.position + move, current.rotation);
+            lens.transform.SetPositionAndRotation(current.position + move * motion, current.rotation);
             lens.fieldOfView = Mathf.Max(fieldOfView, Camera.HorizontalToVerticalFieldOfView(60, lens.aspect));
         }
     }

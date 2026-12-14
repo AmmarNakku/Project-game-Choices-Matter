@@ -16,7 +16,13 @@ namespace PosJaga
         public AudioSource radio;
         public AudioClip signal;
         public Camera deskCamera;
-        const string Key = "PosJaga.S1.v1";
+        public SeasonMenu menu;
+        int slot, replayChapter = -1;
+        public bool Replaying => replayChapter >= 0;
+        public StoryBeat[] Pages => pages;
+        public int Page => page;
+        public string Choices => choices;
+        static string Key(int index) => "PosJaga.S1.v1" + (index == 0 ? "" : "." + index);
         StoryBeat[] pages;
         int page;
         string choices = "";
@@ -33,10 +39,10 @@ namespace PosJaga
             second.onClick.AddListener(() => Choose('B'));
             next.onClick.AddListener(Continue);
             restart.onClick.AddListener(Restart);
-            Restore();
-            if (film && film.voices) film.voices.Load(!PlayerPrefs.HasKey(Key));
             started = true;
-            Display();
+            if (menu) menu.Initialize(this);
+            else Begin(0, false);
+
         }
 
         void Fit()
@@ -49,30 +55,77 @@ namespace PosJaga
             if (started && !film) Fit();
         }
 
-        void Restore()
+        public bool Read(int index, out int saved, out string log)
         {
-            string[] parts = PlayerPrefs.GetString(Key).Split('|');
-            if (parts.Length != 2 || !int.TryParse(parts[0], out int saved) || saved < 0 || saved >= pages.Length)
-                return;
-            int before = pages.Take(saved).Count(x => x.key.Length > 0);
+            saved = 0;
+            log = "";
+            string[] parts = PlayerPrefs.GetString(Key(index)).Split('|');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out int p) || p < 0 || p >= pages.Length) return false;
+            int before = pages.Take(p).Count(x => x.key.Length > 0);
             int length = parts[1].Length;
             if (parts[1].Trim('A','B').Length > 0 || length < before ||
-                length > before + (pages[saved].key.Length > 0 ? 1 : 0)) return;
-            page = saved;
-            choices = parts[1];
-            result = length > before;
+                length > before + (pages[p].key.Length > 0 ? 1 : 0)) return false;
+            log = parts[1];
+            saved = p;
+            return true;
         }
 
-        void Save()
+        public void Begin(int index, bool fresh, int chapter = -1)
         {
+            slot = index;
+            replayChapter = chapter;
+            Read(index, out page, out choices);
+            if (fresh) { page = 0; choices = ""; }
+            if (Replaying)
+            {
+                page = Array.FindIndex(pages, b => b.transform.parent.GetSiblingIndex() == chapter);
+                choices = choices.Substring(0, pages.Take(page).Count(b => b.key.Length > 0));
+            }
+            result = choices.Length > pages.Take(page).Count(b => b.key.Length > 0);
+            reviewing = false;
+            if (film && film.voices)
+            {
+                film.voices.SelectSlot(index, Replaying);
+                film.voices.Load(fresh || !PlayerPrefs.HasKey(Key(index)));
+                if (Replaying) film.voices.BeforeChapter(chapter);
+            }
+            Save();
+            Display();
+        }
+
+        public void Save()
+        {
+            if (Replaying) return;
             if (film && film.voices) film.voices.Save();
-            PlayerPrefs.SetString(Key, page + "|" + choices);
+            PlayerPrefs.SetString(Key(slot), page + "|" + choices);
             PlayerPrefs.Save();
+        }
+
+        public void SkipToChoice()
+        {
+            while (page < pages.Length - 1 && (result || pages[page].key.Length == 0))
+            {
+                if (ReplayFinished()) return;
+                page++;
+                result = false;
+            }
+            Save();
+            Display();
+            if (pages[page].key.Length > 0) film.SkipToChoice();
+        }
+
+        bool ReplayFinished()
+        {
+            if (!Replaying || !menu || pages[page + 1].transform.parent.GetSiblingIndex() == replayChapter)
+                return false;
+            menu.ReturnHome();
+            return true;
         }
 
         void Restart()
         {
             if (Time.unscaledTime < readyAt) return;
+            if (menu) { menu.ReturnHome(); return; }
             if (!reviewing && page != pages.Length - 1)
             {
                 reviewing = true;
@@ -90,6 +143,12 @@ namespace PosJaga
         void Choose(char id)
         {
             if (Time.unscaledTime < readyAt || reviewing || result || pages[page].key.Length == 0) return;
+            if (menu && menu.Confirm(id)) return;
+            Commit(id);
+        }
+
+        public void Commit(char id)
+        {
             choices += id;
             result = true;
             Save();
@@ -103,6 +162,7 @@ namespace PosJaga
                 reviewing = false;
             else if (page < pages.Length - 1 && (result || pages[page].key.Length == 0))
             {
+                if (ReplayFinished()) return;
                 page++;
                 result = false;
                 Save();
@@ -110,7 +170,9 @@ namespace PosJaga
             Display();
         }
 
-        string Format(string value)
+        string Format(string value) => FormatFor(value, choices);
+
+        public static string FormatFor(string value, string choices)
         {
             return value.Replace("{lorong}", choices.StartsWith("A") ? "Pak Seno" : "Rani")
                 .Replace("{gudang}", choices.Length > 3 && choices[3] == 'A' ? "Rani" : "Pak Seno")
@@ -147,9 +209,9 @@ namespace PosJaga
             second.gameObject.SetActive(choosing);
             next.gameObject.SetActive(!choosing && !ending);
             restart.gameObject.SetActive(page > 0);
-            Caption(restart, ending ? "Mainkan lagi" : reviewing ? "Ya, mulai ulang" : "Mulai ulang");
+            Caption(restart, menu ? "Menu utama" : ending ? "Mainkan lagi" : reviewing ? "Ya, mulai ulang" : "Mulai ulang");
             Caption(next, reviewing ? "Kembali ke giliran" : result ? "Teruskan" : "Lanjut");
-            chapter.text = beat.chapter;
+            chapter.text = (Replaying ? "Putar ulang   /   " : "") + beat.chapter;
             progress.text = choices.Length + " / 14  keputusan";
             title.text = beat.title;
             source.text = beat.source;
@@ -179,7 +241,7 @@ namespace PosJaga
             if (film)
             {
                 next.gameObject.SetActive(reviewing);
-                restart.gameObject.SetActive(page > 0 && !ending);
+                restart.gameObject.SetActive(!menu && page > 0 && !ending);
                 film.Play(beat, dialogue.text, note.text, choices, result, choosing,
                     ending, reviewing, focus, Continue);
             }
