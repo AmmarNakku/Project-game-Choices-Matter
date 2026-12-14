@@ -1,0 +1,153 @@
+.board {
+    position: absolute;
+    width: 1440px;
+    height: 840px;
+    color: #243f42;
+    font-size: 22px;
+}
+Label {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+.brand, .shift, .roster, .paper, .pin {
+    position: absolute;
+    background-color: #fff6dc;
+    border-radius: 22px;
+    border-bottom-width: 6px;
+    border-bottom-color: #d7ad7f;
+}
+.brand {
+    width: 256px;
+    left: 44px;
+    top: 35px;
+    padding: 15px 30px 16px 26px;
+    background-color: #174747;
+    border-bottom-color: #123234;
+}
+.small, .channel, .speaker, .chapter {
+    -unity-font-style: bold;
+    font-size: 17px;
+    letter-spacing: 2px;
+}
+.small { color: #ffd071; }
+.market {
+    white-space: nowrap;
+    color: #fff8e0;
+    -unity-font-style: bold;
+    font-size: 36px;
+}
+.shift, .member, .roster, .band, .wave, .steps, .option {
+    flex-direction: row;
+    align-items: center;
+}
+.shift { left: 323px; top: 49px; padding: 10px 22px 10px 12px; }
+.chapter {
+    color: #fff8df;
+    background-color: #b84229;
+    border-radius: 13px;
+    padding: 8px 12px;
+}
+.shiftTitle { white-space: nowrap; flex-shrink: 0; font-size: 21px; margin-left: 14px; -unity-font-style: bold; }
+.pin {
+    width: 182px;
+    height: 45px;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    font-size: 20px;
+    background-color: #ffcf62;
+    color: #4a311b;
+    border-bottom-color: #bd6b38;
+    border-bottom-width: 4px;
+}
+.roster {
+    bottom: 32px;
+    left: 44px;
+    width: 798px;
+    height: 110px;
+    padding-left: 25px;
+}
+.member { width: 252px; }
+.initial, .letter {
+    width: 58px; height: 58px;
+    border-radius: 29px;
+    color: #ffffff;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    font-size: 28px;
+    flex-shrink: 0;
+}
+.Rani { background-color: #b94f43; }
+.Damar { background-color: #2a7377; }
+.Seno { background-color: #4f6384; }
+.details { margin-left: 14px; }
+.name { -unity-font-style: bold; font-size: 23px; white-space: nowrap; }
+.ready, .busy { font-size: 19px; }
+.ready { color: #17705c; }
+.busy { color: #aa462b; }
+.paper {
+    width: 526px;
+    right: 38px;
+    top: 32px;
+    bottom: 32px;
+    overflow: hidden;
+}
+.band { height: 74px; padding: 0 26px; background-color: #174747; }
+.wave { margin-right: 14px; }
+.bar { width: 4px; background-color: #ffc960; margin-right: 3px; border-radius: 4px; }
+.channel { color: #fff8e0; flex-grow: 1; font-size: 16px; }
+.step { width: 23px; height: 8px; margin-left: 5px; background-color: #56807a; border-radius: 6px; }
+.step.complete { background-color: #a7e5bc; }
+.step.active { background-color: #ffbf4c; }
+.content { flex-grow: 1; padding: 26px 30px 21px; }
+.title { font-size: 36px; -unity-font-style: bold; margin-bottom: 8px; }
+.speaker { color: #a6412a; margin-top: 17px; margin-bottom: 5px; letter-spacing: 0; font-size: 20px; }
+.quote { font-size: 23px; }
+.body, .note, .entry {
+    margin-top: 16px;
+    font-size: 21px;
+    color: #43595a;
+}
+.note { background-color: #f0e4c5; border-radius: 13px; padding: 12px 16px; }
+.gap { flex-grow: 1; }
+Button {
+    white-space: normal;
+    -unity-font-style: bold;
+    margin: 10px 0 0;
+    border-radius: 15px;
+    border-width: 2px;
+    border-bottom-width: 5px;
+    font-size: 23px;
+    background-image: none;
+}
+.primary {
+    background-color: #176760;
+    border-color: #10524f;
+    color: #fffdf0;
+    height: 68px;
+}
+.primary:hover, .primary:focus:hover { background-color: #208379; }
+.review { height: 48px; font-size: 19px; background-color: #f1e4c8; color: #174747; border-width: 0; }
+.review:hover { background-color: #ead2a2; }
+.option {
+    background-color: #fffdf3;
+    border-color: #d6ba8e;
+    padding: 14px;
+    min-height: 107px;
+    -unity-text-align: middle-left;
+    color: #23494a;
+}
+.option:hover, .option:focus { background-color: #fcebc0; border-color: #b98646; }
+.option:active, .primary:active { background-color: #cb803d; }
+.letter { width: 39px; height: 39px; font-size: 21px; background-color: #246960; }
+.optionBody { flex-grow: 1; flex-basis: 0; margin-left: 14px; }
+.optionTitle { font-size: 22px; -unity-font-style: bold; }
+.description { font-size: 19px; margin-top: 4px; -unity-font-style: normal; color: #344d4c; }
+.footer {
+    border-top-width: 2px;
+    border-top-color: #e4cea7;
+    padding: 14px 30px 18px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: #5e654e;
+}
