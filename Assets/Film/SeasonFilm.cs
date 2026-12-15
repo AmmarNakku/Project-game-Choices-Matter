@@ -28,6 +28,9 @@ namespace PosJaga
         public SocialVoices voices;
         public MainCast mainCast;
         public SeasonMenu menu;
+        public SeasonDispatch dispatch;
+        public ShiftBreak breaks;
+        public bool Paused => paused;
         [NonSerialized] public float motion = 1;
         FilmActor talking;
         Action advance;
@@ -39,7 +42,7 @@ namespace PosJaga
             skip.onClick.AddListener(() => { if (!paused && !waiting) remaining = 0; });
         }
 
-        public bool AtChoice => waiting && deciding;
+        public bool AtChoice => (waiting && deciding) || (breaks && breaks.Active);
         public bool Finished => waiting && ending;
 
         public void Suspend(bool value)
@@ -49,6 +52,8 @@ namespace PosJaga
 
         public void StopFilm()
         {
+            if (breaks) breaks.Hide();
+            if (dispatch) dispatch.Close();
             if (voices) voices.Stop();
             if (mainCast) mainCast.Stop();
             if (talking) talking.speaking = false;
@@ -79,6 +84,8 @@ namespace PosJaga
         public void Play(StoryBeat beat, string text, string extra, string history,
             bool result, bool choosing, bool last, bool confirmReset, Button initial, Action done)
         {
+            if (breaks) breaks.Hide();
+            if (dispatch) dispatch.Close();
             shots = beat.GetComponent<ShotList>();
             int chapter = beat.transform.parent.GetSiblingIndex() + 1;
             if (voices) voices.Prepare(beat, chapter, history, !result && !confirmReset);
@@ -184,6 +191,12 @@ namespace PosJaga
             music.volume = .045f * (menu ? menu.Music : 1);
             subtitles.SetActive(false);
             pause.gameObject.SetActive(menu != null);
+            if (dispatch && deciding)
+            {
+                skip.gameObject.SetActive(false);
+                dispatch.Ring();
+                return;
+            }
             options.SetActive(true);
             EventSystem.current.SetSelectedGameObject(focus.gameObject);
         }
@@ -216,4 +229,3 @@ namespace PosJaga
         }
     }
 }
-

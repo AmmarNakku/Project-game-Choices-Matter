@@ -9,6 +9,7 @@ namespace PosJaga
     public sealed class SeasonDesk : MonoBehaviour
     {
         public SeasonFilm film;
+        ShiftBreak Breaks => film ? film.breaks : null;
         public Transform story;
         public SeasonMarket market;
         public Text chapter, heading, title, dialogue, note, source, progress;
@@ -81,6 +82,9 @@ namespace PosJaga
                 page = Array.FindIndex(pages, b => b.transform.parent.GetSiblingIndex() == chapter);
                 choices = choices.Substring(0, pages.Take(page).Count(b => b.key.Length > 0));
             }
+            if (Breaks) Breaks.Load(slot, fresh, replayChapter);
+            if (film && film.dispatch && film.dispatch.investigation)
+                film.dispatch.investigation.Load(slot, fresh, replayChapter);
             result = choices.Length > pages.Take(page).Count(b => b.key.Length > 0);
             reviewing = false;
             if (film && film.voices)
@@ -96,6 +100,7 @@ namespace PosJaga
         public void Save()
         {
             if (Replaying) return;
+            if (Breaks) Breaks.Save();
             if (film && film.voices) film.voices.Save();
             PlayerPrefs.SetString(Key(slot), page + "|" + choices);
             PlayerPrefs.Save();
@@ -140,7 +145,7 @@ namespace PosJaga
             Display();
         }
 
-        void Choose(char id)
+        public void Choose(char id)
         {
             if (Time.unscaledTime < readyAt || reviewing || result || pages[page].key.Length == 0) return;
             if (menu && menu.Confirm(id)) return;
@@ -152,12 +157,20 @@ namespace PosJaga
             choices += id;
             result = true;
             Save();
-            Display();
+            if (film && film.dispatch && film.AtChoice) film.dispatch.Send(id, Display);
+            else Display();
         }
 
         void Continue()
         {
             if (Time.unscaledTime < readyAt) return;
+            if (Breaks && Breaks.Active) return;
+            if (Breaks && !reviewing && (result || pages[page].key.Length == 0) && Breaks.Offer()) return;
+            ContinueAfterBreak();
+        }
+
+        internal void ContinueAfterBreak()
+        {
             if (reviewing)
                 reviewing = false;
             else if (page < pages.Length - 1 && (result || pages[page].key.Length == 0))
@@ -222,13 +235,18 @@ namespace PosJaga
             {
                 Caption(first, "A    " + Format(beat.a.action));
                 Caption(second, "B    " + Format(beat.b.action));
-                radio.PlayOneShot(signal);
+                if (!film || !film.dispatch) radio.PlayOneShot(signal);
             }
             if (result)
             {
                 var response = choices.EndsWith("A") ? beat.a : beat.b;
                 dialogue.text = Format(response.outcome);
                 note.text = Format(response.summary);
+            }
+            if (Breaks)
+            {
+                Breaks.Scenery(choices);
+                dialogue.text += Breaks.Aside(beat, result);
             }
             market.Show(choices, beat, result, ending);
             if (reviewing)
@@ -244,6 +262,7 @@ namespace PosJaga
                 restart.gameObject.SetActive(!menu && page > 0 && !ending);
                 film.Play(beat, dialogue.text, note.text, choices, result, choosing,
                     ending, reviewing, focus, Continue);
+                if (Breaks) Breaks.Offer(true);
             }
             else EventSystem.current.SetSelectedGameObject(focus.gameObject);
         }

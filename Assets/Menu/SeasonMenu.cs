@@ -134,7 +134,7 @@ namespace PosJaga
             lines.Clear();
             desk.Begin(slot, fresh, replay);
             Apply();
-            Select(film.skip);
+            if (!film.breaks || !film.breaks.Active) Select(film.skip);
         }
 
         public void ReturnHome()
@@ -322,7 +322,7 @@ namespace PosJaga
         {
             if (values[6] == 0 || (values[6] == 1 && Chapter(desk.Page) != 3)) return false;
             Hold();
-            Ask("Pilih tindakan " + id + "?", (id == 'A' ? desk.first : desk.second).GetComponentInChildren<Text>().text,
+            Ask("Pilih tindakan " + id + "?", (id == 'A' ? desk.first : desk.second).GetComponentInChildren<Text>(true).text,
                 () => { Resume(); desk.Commit(id); }, Resume);
             return true;
         }
